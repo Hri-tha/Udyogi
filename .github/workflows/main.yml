@@ -1,87 +1,51 @@
-name: Build Android APK
+name: Build Android
+
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       profile:
-        description: 'Select EAS Build Profile'
+        description: 'EAS build profile'
         required: true
-        default: 'preview'
+        default: 'production'
         type: choice
         options:
-          - preview
           - production
+          - preview
 
 jobs:
   build:
     name: EAS Android Build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
-      # 🏗 Step 1: Checkout Repository
       - name: 🏗 Checkout repository
         uses: actions/checkout@v4
 
-      # 🏗 Step 2: Setup Node.js environment
       - name: 🏗 Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20        # ✅ Fixed: was 18, now 20
-          cache: 'npm'
+          node-version: 22
+          cache: npm
 
-      # 🏗 Step 3: Setup Expo CLI and EAS CLI
-      - name: 🏗 Setup Expo and EAS
+      - name: 🏗 Setup EAS
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      # 📦 Step 4: Clean and install dependencies safely
-      - name: 📦 Clean install dependencies
-        run: |
-          echo "🧹 Cleaning existing modules..."
-          rm -rf node_modules package-lock.json
-          echo "📦 Installing dependencies with legacy-peer-deps..."
-          npm install --legacy-peer-deps
+      - name: 📦 Install dependencies
+        run: npm install --legacy-peer-deps
 
-      # 🔧 Step 5: Configure EAS project
-      - name: 🔧 Configure EAS Project
-        run: |
-          echo "🔗 Linking to EAS project..."
-          eas init --id 2a608210-b737-4646-85a8-aab8d590cb03 --force
+      - name: 🔧 Link EAS project
+        run: eas init --id 2a608210-b737-4646-85a8-aab8d590cb03 --force --non-interactive
 
-      # ⚙️ Step 6: Prebuild check
-      - name: ⚙️ Prebuild check
-        run: |
-          echo "🩺 Running Expo Doctor..."
-          npx expo-doctor || echo "⚠️ expo-doctor not found or failed — continuing build."
+      - name: 🩺 Expo Doctor (informational)
+        run: npx expo-doctor || echo "expo-doctor reported issues, continuing"
 
-      # 🚀 Step 7: Build for Preview
-      - name: 🚀 Build Preview APK
-        if: github.event.inputs.profile == 'preview' || github.event.inputs.profile == ''
-        run: |
-          echo "🔨 Starting EAS Android build (Preview)..."
-          eas build --platform android --profile preview --non-interactive --clear-cache
+      - name: 🚀 Build Android (${{ inputs.profile }})
+        run: eas build --platform android --profile ${{ inputs.profile }} --non-interactive
 
-      # 🚀 Step 8: Build for Production
-      - name: 🚀 Build Production AAB
-        if: github.event.inputs.profile == 'production'
-        run: |
-          echo "🔨 Starting EAS Android build (Production)..."
-          eas build --platform android --profile production --non-interactive --clear-cache
-
-      # ✅ Step 9: Success message
-      - name: ✅ Build Complete
+      - name: ✅ Done
         if: success()
-        run: |
-          echo "🎉 Build completed successfully!"
-          echo "📱 Check your build here:"
-          echo "🔗 https://expo.dev/accounts/hkt123456789/projects/udyogi/builds"
-
-      # ❌ Step 10: Failure handler
-      - name: ❌ Build Failed
-        if: failure()
-        run: |
-          echo "❌ Build failed. Check the logs above for details."
-          echo "💡 Common causes: dependency mismatch, invalid Expo SDK, missing EXPO_TOKEN."
+        run: echo "Build submitted. Download it from https://expo.dev/accounts/hkt123456789/projects/udyogi/builds"
