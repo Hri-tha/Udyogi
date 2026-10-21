@@ -1,5 +1,6 @@
 // src/screens/common/HelpSupportScreen.js
 import React, { useState } from 'react';
+import AssistantBanner from '../../components/AssistantBanner';
 import {
   View,
   Text,
@@ -15,22 +16,22 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 
 // ─── Contact Details ──────────────────────────────────────────────────────────
-const SUPPORT_PHONE   = '9137532150';
-const SUPPORT_EMAIL   = 'hrithikkthakurdbg@gmail.com';
+const SUPPORT_PHONE = '9137532150';
+const SUPPORT_EMAIL = 'hrithikkthakurdbg@gmail.com';
 const WHATSAPP_NUMBER = '919137532150'; // country code + number, no +
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const C = {
-  bg:       '#F4F6FB',
-  white:    '#FFFFFF',
-  primary:  '#4F63D2',
-  green:    '#25D366',   // WhatsApp brand
-  email:    '#EA4335',   // Gmail red
-  phone:    '#16A34A',
-  text:     '#111827',
-  sub:      '#6B7280',
-  muted:    '#9CA3AF',
-  border:   '#E5E7EB',
+  bg: '#F4F6FB',
+  white: '#FFFFFF',
+  primary: '#4F63D2',
+  green: '#25D366',   // WhatsApp brand
+  email: '#EA4335',   // Gmail red
+  phone: '#16A34A',
+  text: '#111827',
+  sub: '#6B7280',
+  muted: '#9CA3AF',
+  border: '#E5E7EB',
 };
 
 const SHADOW = {
@@ -102,40 +103,40 @@ export default function HelpSupportScreen({ navigation }) {
 
   const tr = {
     en: {
-      title:        'Help & Support',
-      back:         '← Back',
-      greeting:     'Hi there! 👋',
-      greetingSub:  "We're here to help. Reach us instantly via any channel below.",
-      contactUs:    'Contact Us',
-      whatsapp:     'WhatsApp',
-      whatsappSub:  'Fastest response · Usually replies in minutes',
-      callUs:       'Call Us',
-      callSub:      'Mon – Sat, 9 AM – 7 PM',
-      emailUs:      'Email Us',
-      emailSub:     'We reply within 24 hours',
-      faqTitle:     'Frequently Asked Questions',
-      faqSub:       'Quick answers to common questions',
-      stillNeed:    'Still need help?',
-      stillSub:     'Send us a message on WhatsApp and we will get back to you quickly.',
-      msgUs:        'Message Us on WhatsApp',
+      title: 'Help & Support',
+      back: '← Back',
+      greeting: 'Hi there! 👋',
+      greetingSub: "We're here to help. Reach us instantly via any channel below.",
+      contactUs: 'Contact Us',
+      whatsapp: 'WhatsApp',
+      whatsappSub: 'Fastest response · Usually replies in minutes',
+      callUs: 'Call Us',
+      callSub: 'Mon – Sat, 9 AM – 7 PM',
+      emailUs: 'Email Us',
+      emailSub: 'We reply within 24 hours',
+      faqTitle: 'Frequently Asked Questions',
+      faqSub: 'Quick answers to common questions',
+      stillNeed: 'Still need help?',
+      stillSub: 'Send us a message on WhatsApp and we will get back to you quickly.',
+      msgUs: 'Message Us on WhatsApp',
     },
     hi: {
-      title:        'मदद और सहायता',
-      back:         '← पीछे',
-      greeting:     'नमस्ते! 👋',
-      greetingSub:  'हम आपकी मदद के लिए यहाँ हैं। नीचे दिए किसी भी माध्यम से हमसे संपर्क करें।',
-      contactUs:    'संपर्क करें',
-      whatsapp:     'WhatsApp',
-      whatsappSub:  'सबसे तेज़ जवाब · आमतौर पर कुछ मिनटों में',
-      callUs:       'कॉल करें',
-      callSub:      'सोम – शनि, सुबह 9 – शाम 7',
-      emailUs:      'ईमेल करें',
-      emailSub:     '24 घंटे के अंदर जवाब मिलेगा',
-      faqTitle:     'अक्सर पूछे जाने वाले सवाल',
-      faqSub:       'सामान्य सवालों के त्वरित जवाब',
-      stillNeed:    'अभी भी मदद चाहिए?',
-      stillSub:     'WhatsApp पर मैसेज करें, हम जल्दी जवाब देंगे।',
-      msgUs:        'WhatsApp पर मैसेज करें',
+      title: 'मदद और सहायता',
+      back: '← पीछे',
+      greeting: 'नमस्ते! 👋',
+      greetingSub: 'हम आपकी मदद के लिए यहाँ हैं। नीचे दिए किसी भी माध्यम से हमसे संपर्क करें।',
+      contactUs: 'संपर्क करें',
+      whatsapp: 'WhatsApp',
+      whatsappSub: 'सबसे तेज़ जवाब · आमतौर पर कुछ मिनटों में',
+      callUs: 'कॉल करें',
+      callSub: 'सोम – शनि, सुबह 9 – शाम 7',
+      emailUs: 'ईमेल करें',
+      emailSub: '24 घंटे के अंदर जवाब मिलेगा',
+      faqTitle: 'अक्सर पूछे जाने वाले सवाल',
+      faqSub: 'सामान्य सवालों के त्वरित जवाब',
+      stillNeed: 'अभी भी मदद चाहिए?',
+      stillSub: 'WhatsApp पर मैसेज करें, हम जल्दी जवाब देंगे।',
+      msgUs: 'WhatsApp पर मैसेज करें',
     },
   }[locale] || {};
   const t = { ...(tr.en || {}), ...tr };
@@ -165,7 +166,7 @@ export default function HelpSupportScreen({ navigation }) {
 
   const openEmail = () => {
     const subject = encodeURIComponent('Udyogi App Support');
-    const body    = encodeURIComponent(
+    const body = encodeURIComponent(
       locale === 'hi'
         ? 'नमस्ते,\n\nमुझे निम्नलिखित समस्या है:\n\n'
         : 'Hello,\n\nI need help with:\n\n'
@@ -178,7 +179,6 @@ export default function HelpSupportScreen({ navigation }) {
   return (
     <View style={s.screen}>
       <StatusBar barStyle="light-content" backgroundColor={C.primary} />
-
       {/* ── Header ── */}
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
@@ -198,6 +198,9 @@ export default function HelpSupportScreen({ navigation }) {
           <Text style={s.heroTitle}>{t.greeting}</Text>
           <Text style={s.heroSub}>{t.greetingSub}</Text>
         </View>
+
+        {/* ── AI assistant ── */}
+        <AssistantBanner variant="card" style={{ marginBottom: 18 }} onPress={() => navigation.navigate('UdyogiBot')} />
 
         {/* ── Contact cards ── */}
         <Text style={s.sectionLabel}>{t.contactUs}</Text>
@@ -290,27 +293,27 @@ export default function HelpSupportScreen({ navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  screen:      { flex: 1, backgroundColor: C.bg },
-  scroll:      { flex: 1 },
+  screen: { flex: 1, backgroundColor: C.bg },
+  scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingBottom: 20 },
 
   // Header
   header: {
-    flexDirection:     'row',
-    alignItems:        'center',
-    justifyContent:    'space-between',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop:        Platform.OS === 'ios' ? 54 : 16,
-    paddingBottom:     14,
-    backgroundColor:   C.primary,
+    paddingTop: Platform.OS === 'ios' ? 54 : 16,
+    paddingBottom: 14,
+    backgroundColor: C.primary,
   },
-  backBtn:     { minWidth: 60 },
+  backBtn: { minWidth: 60 },
   backBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: '#fff' },
 
   // Hero
   hero: {
-    alignItems:    'center',
+    alignItems: 'center',
     paddingVertical: 28,
   },
   heroIconWrap: {
@@ -319,9 +322,9 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginBottom: 14,
   },
-  heroIcon:  { fontSize: 36 },
+  heroIcon: { fontSize: 36 },
   heroTitle: { fontSize: 22, fontWeight: '800', color: C.text, marginBottom: 6 },
-  heroSub:   { fontSize: 14, color: C.sub, textAlign: 'center', lineHeight: 20, paddingHorizontal: 10 },
+  heroSub: { fontSize: 14, color: C.sub, textAlign: 'center', lineHeight: 20, paddingHorizontal: 10 },
 
   // Section label
   sectionLabel: { fontSize: 13, fontWeight: '700', color: C.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12 },
@@ -329,20 +332,20 @@ const s = StyleSheet.create({
   // Contact card
   contactCard: {
     backgroundColor: C.white,
-    borderRadius:    16,
-    padding:         16,
-    marginBottom:    12,
-    flexDirection:   'row',
-    alignItems:      'center',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderLeftWidth: 4,
     ...SHADOW,
   },
-  contactIcon:  { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
+  contactIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   contactEmoji: { fontSize: 24 },
-  contactBody:  { flex: 1 },
+  contactBody: { flex: 1 },
   contactTitle: { fontSize: 16, fontWeight: '700', color: C.text, marginBottom: 2 },
-  contactNum:   { fontSize: 15, fontWeight: '700', color: C.primary, marginBottom: 3 },
-  contactSub:   { fontSize: 12, color: C.muted },
+  contactNum: { fontSize: 15, fontWeight: '700', color: C.primary, marginBottom: 3 },
+  contactSub: { fontSize: 12, color: C.muted },
   contactArrow: {
     width: 34, height: 34, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center', marginLeft: 10,
@@ -350,40 +353,40 @@ const s = StyleSheet.create({
   contactArrowText: { color: '#fff', fontSize: 18, fontWeight: '700' },
 
   // FAQ
-  faqHeader:   { marginTop: 8, marginBottom: 12 },
-  faqSub:      { fontSize: 13, color: C.muted, marginTop: 2 },
+  faqHeader: { marginTop: 8, marginBottom: 12 },
+  faqSub: { fontSize: 13, color: C.muted, marginTop: 2 },
   faqCard: {
     backgroundColor: C.white,
-    borderRadius:    14,
-    padding:         16,
-    marginBottom:    10,
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 10,
     ...SHADOW,
   },
-  faqCardOpen:    { borderWidth: 1.5, borderColor: C.primary + '40' },
-  faqRow:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  faqQ:           { flex: 1, fontSize: 15, fontWeight: '600', color: C.text, paddingRight: 10, lineHeight: 22 },
-  faqChevron:     { fontSize: 11, color: C.muted },
+  faqCardOpen: { borderWidth: 1.5, borderColor: C.primary + '40' },
+  faqRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  faqQ: { flex: 1, fontSize: 15, fontWeight: '600', color: C.text, paddingRight: 10, lineHeight: 22 },
+  faqChevron: { fontSize: 11, color: C.muted },
   faqChevronOpen: { color: C.primary },
-  faqA:           { fontSize: 14, color: C.sub, lineHeight: 22, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border },
+  faqA: { fontSize: 14, color: C.sub, lineHeight: 22, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border },
 
   // Bottom CTA
   ctaCard: {
     backgroundColor: C.primary,
-    borderRadius:    20,
-    padding:         24,
-    alignItems:      'center',
-    marginTop:       12,
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 12,
     ...SHADOW,
   },
-  ctaTitle:   { fontSize: 18, fontWeight: '800', color: '#fff', marginBottom: 8, textAlign: 'center' },
-  ctaSub:     { fontSize: 13, color: 'rgba(255,255,255,0.75)', textAlign: 'center', lineHeight: 20, marginBottom: 18 },
+  ctaTitle: { fontSize: 18, fontWeight: '800', color: '#fff', marginBottom: 8, textAlign: 'center' },
+  ctaSub: { fontSize: 13, color: 'rgba(255,255,255,0.75)', textAlign: 'center', lineHeight: 20, marginBottom: 18 },
   ctaBtn: {
-    flexDirection:   'row',
+    flexDirection: 'row',
     backgroundColor: C.green,
-    borderRadius:    14,
+    borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 24,
-    alignItems:      'center',
+    alignItems: 'center',
     gap: 8,
   },
   ctaBtnIcon: { fontSize: 20 },

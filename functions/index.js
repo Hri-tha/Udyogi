@@ -1,10 +1,12 @@
-// C:\Users\hktha\Udyogi\functions\index.js - COMPLETE VERSION WITH GOOGLE SIGN-IN
-const { onCall } = require('firebase-functions/v2/https');
+// C:\Users\hktha\Udyogi\functions\index.js - SECURE VERSION (Resend + Firebase secret + OTP rate limiting)
+const crypto = require('crypto');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions } = require('firebase-functions/v2');
-const functions = require('firebase-functions');
+const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
+exports.udyogiChat = require('./groqChat').udyogiChat;
 
 // Set global options for Node.js 20
 setGlobalOptions({
@@ -18,36 +20,147 @@ setGlobalOptions({
 admin.initializeApp();
 const db = admin.firestore();
 
-// ================== EMAIL CONFIG ==================
-const EMAIL_USER = "udyogitechnology@gmail.com";
-const EMAIL_PASS = "mwmo jbjb wwsu qktu";
+// ================== EMAIL CONFIG (RESEND) ==================
+// The API key lives in Firebase Secret Manager, NOT in code.
+// Set it with: firebase functions:secrets:set RESEND_API_KEY
+const RESEND_API_KEY = defineSecret('RESEND_API_KEY');
 
-// Initialize transporter
-let transporter;
+// Must be an address on your verified Resend domain (udyogiapp.in)
+const EMAIL_FROM = 'Udyogi <noreply@udyogiapp.in>';
+// Where user replies go + shown as help contact inside the email
+const SUPPORT_EMAIL = 'udyogitechnology@gmail.com';
 
-const initializeEmailTransporter = () => {
-  if (transporter) return transporter;
-  
-  try {
-    transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: EMAIL_USER,
-        pass: EMAIL_PASS
-      }
+// ================== OTP SETTINGS ==================
+const OTP_EXPIRY_MS = 5 * 60 * 1000;          // OTP valid for 5 minutes
+const OTP_COOLDOWN_MS = 60 * 1000;            // min gap between OTP requests per email
+const OTP_MAX_PER_HOUR = 5;                   // max OTP requests per email per hour
+const OTP_WINDOW_MS = 60 * 60 * 1000;
+
+// Initialize Resend client lazily (the secret is only available at runtime)
+let resendClient;
+
+const getResend = () => {
+  if (resendClient) return resendClient;
+  resendClient = new Resend(RESEND_API_KEY.value());
+  console.log('Resend client initialized');
+  return resendClient;
+};
+
+// ================== HELPERS ==================
+const isValidEmail = (email) =>
+  email.length <= 254 && /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(email);
+
+const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
+
+const buildOtpEmailHtml = (otp) => `
+  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <div style="background: linear-gradient(135deg, #007AFF, #34C759); padding: 30px; border-radius: 15px 15px 0 0; text-align: center;">
+      <h1 style="color: white; margin: 0; font-size: 28px;">Udyogi</h1>
+      <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">Verification Code</p>
+    </div>
+    <div style="background: #f8f9fa; padding: 40px; border-radius: 0 0 15px 15px;">
+      <p style="color: #333; font-size: 16px; line-height: 1.6;">Your verification code is:</p>
+      <div style="background: white; padding: 25px; border-radius: 12px; border: 2px solid #e0e0e0; text-align: center; margin: 25px 0;">
+        <h2 style="font-size: 42px; letter-spacing: 8px; color: #007AFF; margin: 0; font-weight: bold;">${otp}</h2>
+      </div>
+      <p style="color: #666; font-size: 14px; line-height: 1.6;">
+        This code will expire in <strong>5 minutes</strong>.<br>
+        If you didn't request this code, please ignore this email.
+      </p>
+      <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          Udyogi - Connecting Workers with Employers<br>
+          Need help? Contact us at ${SUPPORT_EMAIL}
+        </p>
+      </div>
+    </div>
+  </div>
+`;
+
+// Limits how often OTPs can be requested for one email (cooldown + hourly cap)
+const enforceOtpRateLimit = async (email) => {
+  const ref = db.collection('otp_limits').doc(email);
+
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const now = Date.now();
+
+    let data = snap.exists
+      ? snap.data()
+      : { windowStart: now, count: 0, lastSentAt: 0 };
+
+    // Start a fresh hourly window if the old one is over
+    if (now - data.windowStart > OTP_WINDOW_MS) {
+      data = { windowStart: now, count: 0, lastSentAt: data.lastSentAt || 0 };
+    }
+
+    if (now - data.lastSentAt < OTP_COOLDOWN_MS) {
+      throw new HttpsError(
+        'resource-exhausted',
+        'Please wait a minute before requesting another code.'
+      );
+    }
+
+    if (data.count >= OTP_MAX_PER_HOUR) {
+      throw new HttpsError(
+        'resource-exhausted',
+        'Too many code requests. Please try again later.'
+      );
+    }
+
+    tx.set(ref, {
+      windowStart: data.windowStart,
+      count: data.count + 1,
+      lastSentAt: now
     });
-    
-    console.log('✅ Email transporter initialized');
-    return transporter;
-  } catch (error) {
-    console.error('❌ Failed to initialize email transporter:', error.message);
-    return null;
+  });
+};
+
+// Creates an OTP, stores it, and emails it. Used by send and resend.
+const issueOtp = async (email) => {
+  await enforceOtpRateLimit(email);
+
+  const otp = generateOtp();
+
+  await db.collection('otp').doc(email).set({
+    otp,
+    expiresAt: Date.now() + OTP_EXPIRY_MS,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    attempts: 0
+  });
+
+  try {
+    // Resend does NOT throw on failure - it returns { data, error }
+    const { data, error } = await getResend().emails.send({
+      from: EMAIL_FROM,
+      to: [email],
+      replyTo: SUPPORT_EMAIL,
+      subject: 'Your Udyogi Verification Code',
+      html: buildOtpEmailHtml(otp)
+    });
+
+    if (error) {
+      throw new Error(`${error.name || 'ResendError'}: ${error.message}`);
+    }
+
+    console.log('OTP email sent via Resend. id:', data && data.id);
+  } catch (emailError) {
+    console.error('Email sending failed:', emailError.message);
+
+    // Clean up OTP record so an unsent code can't be used
+    await db.collection('otp').doc(email).delete();
+
+    throw new HttpsError(
+      'internal',
+      'Failed to send email. Please check your email address and try again.'
+    );
   }
 };
 
 // ================== SEND EMAIL OTP ==================
 exports.sendEmailOTP = onCall(
   {
+    secrets: [RESEND_API_KEY],
     memory: '256MiB',
     timeoutSeconds: 30
   },
@@ -57,90 +170,24 @@ exports.sendEmailOTP = onCall(
 
       console.log('📧 Backend received email:', email);
 
-      // Validate email
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'Invalid email address'
-        );
+      if (!isValidEmail(email)) {
+        throw new HttpsError('invalid-argument', 'Invalid email address');
       }
 
-      // Generate OTP
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      await issueOtp(email);
 
-      // Store OTP in Firestore
-      await db.collection('otp').doc(email).set({
-        otp,
-        expiresAt: Date.now() + 5 * 60 * 1000,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        attempts: 0
-      });
-
-      // Initialize email transporter
-      const emailTransporter = initializeEmailTransporter();
-      
-      if (!emailTransporter) {
-        throw new functions.https.HttpsError(
-          'internal',
-          'Email service not configured'
-        );
-      }
-
-      // Send email
-      try {
-        const mailOptions = {
-          from: '"Udyogi" <udyogitechnology@gmail.com>',
-          to: email,
-          subject: 'Your Udyogi Verification Code',
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="background: linear-gradient(135deg, #007AFF, #34C759); padding: 30px; border-radius: 15px 15px 0 0; text-align: center;">
-                <h1 style="color: white; margin: 0; font-size: 28px;">Udyogi</h1>
-                <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">Verification Code</p>
-              </div>
-              <div style="background: #f8f9fa; padding: 40px; border-radius: 0 0 15px 15px;">
-                <p style="color: #333; font-size: 16px; line-height: 1.6;">Your verification code is:</p>
-                <div style="background: white; padding: 25px; border-radius: 12px; border: 2px solid #e0e0e0; text-align: center; margin: 25px 0;">
-                  <h2 style="font-size: 42px; letter-spacing: 8px; color: #007AFF; margin: 0; font-weight: bold;">${otp}</h2>
-                </div>
-                <p style="color: #666; font-size: 14px; line-height: 1.6;">
-                  This code will expire in <strong>5 minutes</strong>.<br>
-                  If you didn't request this code, please ignore this email.
-                </p>
-                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
-                  <p style="color: #999; font-size: 12px; text-align: center;">
-                    Udyogi - Connecting Workers with Employers<br>
-                    Need help? Contact us at udyogitechnology@gmail.com
-                  </p>
-                </div>
-              </div>
-            </div>
-          `,
-        };
-
-        await emailTransporter.sendMail(mailOptions);
-        console.log('✅ Email sent successfully to:', email);
-
-        return {
-          success: true,
-          message: 'OTP sent to your email',
-          timestamp: Date.now()
-        };
-      } catch (emailError) {
-        console.error('❌ Email sending failed:', emailError.message);
-        
-        // Clean up OTP record
-        await db.collection('otp').doc(email).delete();
-        
-        throw new functions.https.HttpsError(
-          'internal',
-          'Failed to send email. Please check your email address and try again.'
-        );
-      }
+      return {
+        success: true,
+        message: 'OTP sent to your email',
+        timestamp: Date.now()
+      };
     } catch (error) {
       console.error('❌ Send OTP function error:', error);
-      
-      throw new functions.https.HttpsError(
+
+      // Keep specific errors (invalid email, rate limit, send failure) visible to the app
+      if (error instanceof HttpsError) throw error;
+
+      throw new HttpsError(
         'internal',
         'An unexpected error occurred. Please try again.'
       );
@@ -150,7 +197,7 @@ exports.sendEmailOTP = onCall(
 
 // ================== VERIFY EMAIL OTP ==================
 exports.verifyEmailOTP = onCall(
-  { 
+  {
     memory: '256MiB',
     timeoutSeconds: 30
   },
@@ -163,8 +210,8 @@ exports.verifyEmailOTP = onCall(
       console.log('🔐 Verifying OTP for:', { email, userType });
 
       // Validate inputs
-      if (!email || !otp) {
-        throw new functions.https.HttpsError(
+      if (!email || !otp || !isValidEmail(email)) {
+        throw new HttpsError(
           'invalid-argument',
           'Email and OTP are required'
         );
@@ -174,7 +221,7 @@ exports.verifyEmailOTP = onCall(
       const otpDoc = await db.collection('otp').doc(email).get();
 
       if (!otpDoc.exists) {
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'not-found',
           'OTP not found or expired. Please request a new OTP.'
         );
@@ -185,7 +232,7 @@ exports.verifyEmailOTP = onCall(
       // Check expiration
       if (Date.now() > record.expiresAt) {
         await otpDoc.ref.delete();
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'deadline-exceeded',
           'OTP has expired. Please request a new OTP.'
         );
@@ -194,7 +241,7 @@ exports.verifyEmailOTP = onCall(
       // Check attempts
       if (record.attempts >= 5) {
         await otpDoc.ref.delete();
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'permission-denied',
           'Too many failed attempts. Please request a new OTP.'
         );
@@ -202,12 +249,11 @@ exports.verifyEmailOTP = onCall(
 
       // Verify OTP
       if (record.otp !== otp) {
-        // Increment attempts
         await otpDoc.ref.update({
           attempts: admin.firestore.FieldValue.increment(1)
         });
-        
-        throw new functions.https.HttpsError(
+
+        throw new HttpsError(
           'unauthenticated',
           'Invalid OTP. Please try again.'
         );
@@ -236,14 +282,14 @@ exports.verifyEmailOTP = onCall(
             console.log('🆕 New user created:', user.uid);
           } catch (createError) {
             console.error('❌ User creation failed:', createError);
-            throw new functions.https.HttpsError(
+            throw new HttpsError(
               'internal',
               'Failed to create user account. Please try again.'
             );
           }
         } else {
           console.error('❌ Get user error:', error);
-          throw new functions.https.HttpsError(
+          throw new HttpsError(
             'internal',
             'Failed to verify user. Please try again.'
           );
@@ -257,7 +303,6 @@ exports.verifyEmailOTP = onCall(
       let needsProfile = true;
 
       if (!userDoc.exists) {
-        // Create new user document
         await userDocRef.set({
           email: email,
           userType: userType,
@@ -268,10 +313,9 @@ exports.verifyEmailOTP = onCall(
         });
         console.log('📄 New user document created');
       } else {
-        // Update existing user document
         const userData = userDoc.data();
         needsProfile = !userData.profileComplete;
-        
+
         await userDocRef.update({
           userType: userType,
           lastLogin: admin.firestore.FieldValue.serverTimestamp(),
@@ -287,7 +331,7 @@ exports.verifyEmailOTP = onCall(
         console.log('🔑 Custom token generated');
       } catch (tokenError) {
         console.error('❌ Token generation failed:', tokenError);
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           'Failed to generate authentication token'
         );
@@ -309,8 +353,10 @@ exports.verifyEmailOTP = onCall(
       };
     } catch (error) {
       console.error('❌ Verify OTP function error:', error);
-      
-      throw new functions.https.HttpsError(
+
+      if (error instanceof HttpsError) throw error;
+
+      throw new HttpsError(
         'internal',
         'An unexpected error occurred. Please try again.'
       );
@@ -320,19 +366,16 @@ exports.verifyEmailOTP = onCall(
 
 // ================== GOOGLE SIGN-IN ==================
 exports.handleGoogleSignIn = onCall(
-  { 
+  {
     memory: '256MiB',
     timeoutSeconds: 30
   },
   async (request) => {
     try {
       const { idToken, userType } = request.data;
-      
+
       if (!idToken) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'ID token is required'
-        );
+        throw new HttpsError('invalid-argument', 'ID token is required');
       }
 
       console.log('🔐 Processing Google sign-in for userType:', userType);
@@ -343,7 +386,7 @@ exports.handleGoogleSignIn = onCall(
         decodedToken = await admin.auth().verifyIdToken(idToken);
       } catch (authError) {
         console.error('❌ Google token verification failed:', authError);
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'unauthenticated',
           'Invalid Google token. Please try signing in again.'
         );
@@ -378,10 +421,9 @@ exports.handleGoogleSignIn = onCall(
         });
         console.log('🆕 New Google user created in Firestore');
       } else {
-        // Update existing user
         const existingData = userDoc.data();
         needsProfile = !existingData.profileComplete;
-        
+
         await userDocRef.update({
           lastLogin: admin.firestore.FieldValue.serverTimestamp(),
           userType: userType,
@@ -396,7 +438,7 @@ exports.handleGoogleSignIn = onCall(
         customToken = await admin.auth().createCustomToken(uid);
       } catch (tokenError) {
         console.error('❌ Token generation failed for Google user:', tokenError);
-        throw new functions.https.HttpsError(
+        throw new HttpsError(
           'internal',
           'Failed to generate authentication token'
         );
@@ -419,8 +461,10 @@ exports.handleGoogleSignIn = onCall(
       };
     } catch (error) {
       console.error('❌ Google Sign-in function error:', error);
-      
-      throw new functions.https.HttpsError(
+
+      if (error instanceof HttpsError) throw error;
+
+      throw new HttpsError(
         'internal',
         'Google sign-in failed. Please try again.'
       );
@@ -430,7 +474,8 @@ exports.handleGoogleSignIn = onCall(
 
 // ================== RESEND OTP ==================
 exports.resendEmailOTP = onCall(
-  { 
+  {
+    secrets: [RESEND_API_KEY],
     memory: '256MiB',
     timeoutSeconds: 30
   },
@@ -440,70 +485,12 @@ exports.resendEmailOTP = onCall(
 
       console.log('🔄 Resending OTP to:', email);
 
-      if (!email) {
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          'Email is required'
-        );
+      if (!email || !isValidEmail(email)) {
+        throw new HttpsError('invalid-argument', 'A valid email is required');
       }
 
-      // Delete existing OTP if any
-      await db.collection('otp').doc(email).delete();
-      
-      // Generate new OTP
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-      // Store OTP in Firestore
-      await db.collection('otp').doc(email).set({
-        otp,
-        expiresAt: Date.now() + 5 * 60 * 1000,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        attempts: 0
-      });
-
-      // Initialize email transporter
-      const emailTransporter = initializeEmailTransporter();
-      
-      if (!emailTransporter) {
-        throw new functions.https.HttpsError(
-          'internal',
-          'Email service not configured'
-        );
-      }
-
-      // Send email
-      const mailOptions = {
-        from: '"Udyogi" <udyogitechnology@gmail.com>',
-        to: email,
-        subject: 'Your Udyogi Verification Code',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="background: linear-gradient(135deg, #007AFF, #34C759); padding: 30px; border-radius: 15px 15px 0 0; text-align: center;">
-              <h1 style="color: white; margin: 0; font-size: 28px;">Udyogi</h1>
-              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">Verification Code</p>
-            </div>
-            <div style="background: #f8f9fa; padding: 40px; border-radius: 0 0 15px 15px;">
-              <p style="color: #333; font-size: 16px; line-height: 1.6;">Your verification code is:</p>
-              <div style="background: white; padding: 25px; border-radius: 12px; border: 2px solid #e0e0e0; text-align: center; margin: 25px 0;">
-                <h2 style="font-size: 42px; letter-spacing: 8px; color: #007AFF; margin: 0; font-weight: bold;">${otp}</h2>
-              </div>
-              <p style="color: #666; font-size: 14px; line-height: 1.6;">
-                This code will expire in <strong>5 minutes</strong>.<br>
-                If you didn't request this code, please ignore this email.
-              </p>
-              <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
-                <p style="color: #999; font-size: 12px; text-align: center;">
-                  Udyogi - Connecting Workers with Employers<br>
-                  Need help? Contact us at udyogitechnology@gmail.com
-                </p>
-              </div>
-            </div>
-          </div>
-        `,
-      };
-
-      await emailTransporter.sendMail(mailOptions);
-      console.log('✅ Resent OTP email successfully to:', email);
+      // issueOtp overwrites any existing OTP and enforces the rate limit
+      await issueOtp(email);
 
       return {
         success: true,
@@ -512,7 +499,10 @@ exports.resendEmailOTP = onCall(
       };
     } catch (error) {
       console.error('❌ Resend OTP failed:', error);
-      throw new functions.https.HttpsError(
+
+      if (error instanceof HttpsError) throw error;
+
+      throw new HttpsError(
         'internal',
         'Failed to resend OTP. Please try again.'
       );
@@ -522,7 +512,7 @@ exports.resendEmailOTP = onCall(
 
 // ================== CHECK EMAIL STATUS ==================
 exports.checkEmailStatus = onCall(
-  { 
+  {
     memory: '256MiB',
     timeoutSeconds: 10
   },
@@ -530,10 +520,7 @@ exports.checkEmailStatus = onCall(
     const email = String(request.data.email || '').trim().toLowerCase();
 
     if (!email) {
-      throw new functions.https.HttpsError(
-        'invalid-argument',
-        'Email is required'
-      );
+      throw new HttpsError('invalid-argument', 'Email is required');
     }
 
     try {
@@ -552,10 +539,7 @@ exports.checkEmailStatus = onCall(
           message: 'Email is available'
         };
       }
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to check email status'
-      );
+      throw new HttpsError('internal', 'Failed to check email status');
     }
   }
 );
@@ -570,17 +554,25 @@ exports.deleteExpiredOTPs = onSchedule(
   async () => {
     try {
       const now = Date.now();
+
+      // Expired OTP codes
       const expiredOTPs = await db.collection('otp')
         .where('expiresAt', '<', now)
         .get();
-      
+
+      // Rate-limit records that are no longer needed (older than 1 hour)
+      const oldLimits = await db.collection('otp_limits')
+        .where('lastSentAt', '<', now - OTP_WINDOW_MS)
+        .get();
+
       const deletePromises = [];
-      expiredOTPs.forEach(doc => {
-        deletePromises.push(doc.ref.delete());
-      });
-      
+      expiredOTPs.forEach(doc => deletePromises.push(doc.ref.delete()));
+      oldLimits.forEach(doc => deletePromises.push(doc.ref.delete()));
+
       await Promise.all(deletePromises);
-      console.log(`🧹 Deleted ${expiredOTPs.size} expired OTPs`);
+      console.log(
+        `🧹 Deleted ${expiredOTPs.size} expired OTPs and ${oldLimits.size} old rate-limit records`
+      );
       return null;
     } catch (error) {
       console.error('Error deleting expired OTPs:', error);

@@ -6,6 +6,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { ActivityIndicator, View, StyleSheet, Image } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import UdyogiBotScreen from './src/screens/common/UdyogiBotScreen';
 
 // Context Providers
 import { LanguageProvider } from './src/context/LanguageContext';
@@ -120,6 +121,7 @@ function AppNavigator() {
 
         {/* Common — accessible from both worker and employer profiles */}
         <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
+        <Stack.Screen name="UdyogiBot" component={UdyogiBotScreen} />
 
       </Stack.Navigator>
     </>

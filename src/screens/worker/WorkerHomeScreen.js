@@ -4,6 +4,7 @@
 // FIX 2: BackHandler blocks Android back-press ONLY when this screen is focused
 //         AND the navigation stack has no screens behind it (i.e. truly at root).
 import React, { useState, useEffect, useCallback } from 'react';
+import AssistantBanner from '../../components/AssistantBanner';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet,
   ActivityIndicator, RefreshControl, StatusBar,
@@ -109,20 +110,20 @@ export default function WorkerHomeScreen({ navigation }) {
   const { currentLocation, setCurrentLocation } = useJob();
   const { locale } = useLanguage();
   const insets = useSafeAreaInsets();
-  const toast  = useToast(); // ← NEW
+  const toast = useToast(); // ← NEW
 
-  const [availableJobs, setAvailableJobs]   = useState([]);
+  const [availableJobs, setAvailableJobs] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
-  const [loading, setLoading]               = useState(true);
-  const [refreshing, setRefreshing]         = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [showJobDetails, setShowJobDetails] = useState(false);
-  const [selectedJob, setSelectedJob]       = useState(null);
-  const [showAllJobs, setShowAllJobs]       = useState(false);
-  const [applyingJobId, setApplyingJobId]   = useState(null);
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [showAllJobs, setShowAllJobs] = useState(false);
+  const [applyingJobId, setApplyingJobId] = useState(null);
   const [appliedLocally, setAppliedLocally] = useState([]);
-  const [lang, setLang]                     = useState(locale || 'en');
-  const [showLocationFilter, setShowLocationFilter]     = useState(false);
-  const [locationSearch, setLocationSearch]             = useState('');
+  const [lang, setLang] = useState(locale || 'en');
+  const [showLocationFilter, setShowLocationFilter] = useState(false);
+  const [locationSearch, setLocationSearch] = useState('');
   const [activeLocationFilter, setActiveLocationFilter] = useState('');
   // ✅ NEW: In-app apply confirm modal state (replaces Alert.alert)
   const [applyTarget, setApplyTarget] = useState(null);
@@ -202,7 +203,7 @@ export default function WorkerHomeScreen({ navigation }) {
   const filterLocation = activeLocationFilter || '';
   const unappliedJobs = availableJobs.filter(
     job => job.status === 'open' && !appliedJobIds.includes(job.id) &&
-           locationMatches(job.location, filterLocation)
+      locationMatches(job.location, filterLocation)
   );
   const jobsToShow = showAllJobs ? unappliedJobs : unappliedJobs.slice(0, 3);
 
@@ -241,7 +242,7 @@ export default function WorkerHomeScreen({ navigation }) {
     if (!job) return;
 
     setApplyingJobId(job.id);
-    const workerName  = userProfile?.name || 'Worker';
+    const workerName = userProfile?.name || 'Worker';
     const workerPhone = userProfile?.phoneNumber || userProfile?.phone || '';
 
     try {
@@ -261,7 +262,7 @@ export default function WorkerHomeScreen({ navigation }) {
           title: '📥 New Application Received',
           message: `${workerName} has applied for your "${job.title}" position.`,
           type: 'new_application', actionType: 'view_applications', actionId: job.id,
-        }).catch(() => {});
+        }).catch(() => { });
         await loadApplications();
       } else {
         // ✅ REPLACED Alert.alert → in-app error toast
@@ -283,13 +284,20 @@ export default function WorkerHomeScreen({ navigation }) {
   ];
 
   const quickActions = [
-    { emoji: '🔍', title: tr.browseJobs, sub: tr.findWork, iconBg: '#eff6ff',
-      action: () => { try { navigation.navigate('BrowseJobs'); } catch { navigation.navigate('WorkerBrowseJobs'); } } },
-    { emoji: '📄', title: tr.myApplications, sub: `${myApplications.length} ${tr.pending}`, iconBg: '#fff7ed',
-      action: () => navigation.navigate('WorkerApplications') },
-    { emoji: '👤', title: tr.myProfile, sub: tr.editInfo, iconBg: '#f0fdf4',
-      action: () => navigation.navigate('WorkerProfile') },
-    { emoji: '🙋', title: tr.help, sub: tr.support, iconBg: '#fefce8',
+    {
+      emoji: '🔍', title: tr.browseJobs, sub: tr.findWork, iconBg: '#eff6ff',
+      action: () => { try { navigation.navigate('BrowseJobs'); } catch { navigation.navigate('WorkerBrowseJobs'); } }
+    },
+    {
+      emoji: '📄', title: tr.myApplications, sub: `${myApplications.length} ${tr.pending}`, iconBg: '#fff7ed',
+      action: () => navigation.navigate('WorkerApplications')
+    },
+    {
+      emoji: '👤', title: tr.myProfile, sub: tr.editInfo, iconBg: '#f0fdf4',
+      action: () => navigation.navigate('WorkerProfile')
+    },
+    {
+      emoji: '🙋', title: tr.help, sub: tr.support, iconBg: '#fefce8',
       action: () => {
         try { navigation.navigate('HelpSupport'); }
         catch {
@@ -402,6 +410,7 @@ export default function WorkerHomeScreen({ navigation }) {
             <Text style={s.workerCardBtnText}>{tr.view}</Text>
           </TouchableOpacity>
         </View>
+        <AssistantBanner variant="glass" style={{ marginTop: 12 }} onPress={() => navigation.navigate('UdyogiBot')} />
       </View>
 
       <ScrollView
@@ -509,7 +518,7 @@ export default function WorkerHomeScreen({ navigation }) {
             <>
               {jobsToShow.map(job => {
                 const isApplying = applyingJobId === job.id;
-                const isApplied  = appliedJobIds.includes(job.id);
+                const isApplied = appliedJobIds.includes(job.id);
                 const applicantCount = job.applicationsCount !== undefined
                   ? job.applicationsCount : (job.applications?.length ?? 0);
                 return (
@@ -793,39 +802,39 @@ function LangToggle({ lang, setLang }) {
 const CARD_WIDTH = (width - 20 * 2 - 10) / 2;
 
 const s = StyleSheet.create({
-  container:    { flex: 1, backgroundColor: '#f0f4ff' },
-  loadingScreen:{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f4ff' },
-  loadingText:  { marginTop: 14, fontSize: 16, color: '#64748b', fontWeight: '600' },
+  container: { flex: 1, backgroundColor: '#f0f4ff' },
+  loadingScreen: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f4ff' },
+  loadingText: { marginTop: 14, fontSize: 16, color: '#64748b', fontWeight: '600' },
   header: { paddingTop: Platform.OS === 'ios' ? 52 : 42, paddingHorizontal: 18, paddingBottom: 20, backgroundColor: '#1a56db' },
-  langRow:        { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  langBtn:        { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.12)' },
-  langBtnActive:  { backgroundColor: 'rgba(255,255,255,0.9)', borderColor: 'transparent' },
-  langBtnText:    { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.75)' },
+  langRow: { flexDirection: 'row', gap: 6, marginBottom: 10 },
+  langBtn: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(255,255,255,0.12)' },
+  langBtnActive: { backgroundColor: 'rgba(255,255,255,0.9)', borderColor: 'transparent' },
+  langBtnText: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.75)' },
   langBtnTextActive: { color: '#1a56db' },
-  headerTop:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
-  welcomeText:    { fontSize: 13, color: 'rgba(255,255,255,0.8)', fontWeight: '500', marginBottom: 2 },
-  greetingName:   { fontSize: 22, fontWeight: '800', color: '#ffffff', marginBottom: 8 },
+  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
+  welcomeText: { fontSize: 13, color: 'rgba(255,255,255,0.8)', fontWeight: '500', marginBottom: 2 },
+  greetingName: { fontSize: 22, fontWeight: '800', color: '#ffffff', marginBottom: 8 },
   locationFilterPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   locationFilterPillIcon: { fontSize: 12 },
   locationFilterPillText: { fontSize: 12, color: '#ffffff', fontWeight: '600', maxWidth: 160 },
   locationFilterPillChevron: { fontSize: 11, color: 'rgba(255,255,255,0.8)' },
-  avatarWrap:     { position: 'relative' },
-  avatar:         { width: 48, height: 48, borderRadius: 24, borderWidth: 2.5, borderColor: 'rgba(255,255,255,0.6)' },
-  verifiedDot:    { position: 'absolute', bottom: 0, right: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: '#22c55e', borderWidth: 2, borderColor: '#1a56db', justifyContent: 'center', alignItems: 'center' },
-  workerCard:     { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  avatarWrap: { position: 'relative' },
+  avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 2.5, borderColor: 'rgba(255,255,255,0.6)' },
+  verifiedDot: { position: 'absolute', bottom: 0, right: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: '#22c55e', borderWidth: 2, borderColor: '#1a56db', justifyContent: 'center', alignItems: 'center' },
+  workerCard: { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   workerCardLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   workerCardIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', justifyContent: 'center', alignItems: 'center' },
-  workerCardTitle:{ fontSize: 14, fontWeight: '800', color: '#ffffff', marginBottom: 2 },
-  workerCardSub:  { fontSize: 11, color: 'rgba(255,255,255,0.75)', fontWeight: '500' },
-  workerCardBtn:  { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 14, paddingVertical: 6 },
+  workerCardTitle: { fontSize: 14, fontWeight: '800', color: '#ffffff', marginBottom: 2 },
+  workerCardSub: { fontSize: 11, color: 'rgba(255,255,255,0.75)', fontWeight: '500' },
+  workerCardBtn: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 14, paddingVertical: 6 },
   workerCardBtnText: { fontSize: 12, fontWeight: '700', color: '#ffffff' },
-  scroll:        { flex: 1 },
+  scroll: { flex: 1 },
   scrollContent: { paddingTop: 20, paddingHorizontal: 20 },
-  section:       { marginBottom: 24 },
+  section: { marginBottom: 24 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 12 },
-  sectionTitle:  { fontSize: 17, fontWeight: '800', color: '#1e293b' },
-  sectionSub:    { fontSize: 11, color: '#94a3b8', fontWeight: '600', marginTop: 2 },
-  sectionLink:   { fontSize: 13, fontWeight: '700', color: '#1a56db' },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#1e293b' },
+  sectionSub: { fontSize: 11, color: '#94a3b8', fontWeight: '600', marginTop: 2 },
+  sectionLink: { fontSize: 13, fontWeight: '700', color: '#1a56db' },
   locationFilterBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: '#f1f5f9', borderWidth: 1, borderColor: '#e2e8f0' },
   locationFilterBtnActive: { backgroundColor: '#eff6ff', borderColor: '#1a56db' },
   locationFilterBtnText: { fontSize: 11, fontWeight: '700', color: '#64748b' },
@@ -835,50 +844,50 @@ const s = StyleSheet.create({
   activeFilterText: { fontSize: 12, fontWeight: '600', color: '#1a56db', maxWidth: 180 },
   activeFilterClear: { padding: 2 },
   activeFilterClearText: { fontSize: 13, color: '#94a3b8', fontWeight: '700' },
-  statsGrid:     { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  statCard:      { backgroundColor: '#ffffff', borderRadius: 16, padding: 14, width: CARD_WIDTH, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 },
-  statCardTop:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  statIcon:      { width: 38, height: 38, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  statPill:      { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-  statPillText:  { fontSize: 10, fontWeight: '800' },
-  statValue:     { fontSize: 24, fontWeight: '800', color: '#1e293b', marginBottom: 3 },
-  statLabel:     { fontSize: 11, color: '#64748b', fontWeight: '600' },
-  actionsGrid:   { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
-  actionCard:    { backgroundColor: '#ffffff', borderRadius: 16, padding: 14, width: CARD_WIDTH, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 },
-  actionIcon:    { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
-  actionTitle:   { fontSize: 12, fontWeight: '800', color: '#1e293b', textAlign: 'center', marginBottom: 3 },
-  actionSub:     { fontSize: 11, color: '#94a3b8', fontWeight: '500', textAlign: 'center' },
-  jobCard:       { backgroundColor: '#ffffff', borderRadius: 18, padding: 15, marginBottom: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 3 },
-  jobCardTop:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
-  jobTitle:      { fontSize: 15, fontWeight: '800', color: '#1e293b', marginBottom: 6, lineHeight: 20 },
-  openBadge:     { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#dcfce7', alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 20 },
-  openDot:       { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22c55e' },
-  openText:      { fontSize: 10, fontWeight: '800', color: '#16a34a' },
-  jobSalary:     { fontSize: 20, fontWeight: '800', color: '#1a56db', textAlign: 'right' },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  statCard: { backgroundColor: '#ffffff', borderRadius: 16, padding: 14, width: CARD_WIDTH, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 },
+  statCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  statIcon: { width: 38, height: 38, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  statPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
+  statPillText: { fontSize: 10, fontWeight: '800' },
+  statValue: { fontSize: 24, fontWeight: '800', color: '#1e293b', marginBottom: 3 },
+  statLabel: { fontSize: 11, color: '#64748b', fontWeight: '600' },
+  actionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  actionCard: { backgroundColor: '#ffffff', borderRadius: 16, padding: 14, width: CARD_WIDTH, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 },
+  actionIcon: { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
+  actionTitle: { fontSize: 12, fontWeight: '800', color: '#1e293b', textAlign: 'center', marginBottom: 3 },
+  actionSub: { fontSize: 11, color: '#94a3b8', fontWeight: '500', textAlign: 'center' },
+  jobCard: { backgroundColor: '#ffffff', borderRadius: 18, padding: 15, marginBottom: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 3 },
+  jobCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
+  jobTitle: { fontSize: 15, fontWeight: '800', color: '#1e293b', marginBottom: 6, lineHeight: 20 },
+  openBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#dcfce7', alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 20 },
+  openDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22c55e' },
+  openText: { fontSize: 10, fontWeight: '800', color: '#16a34a' },
+  jobSalary: { fontSize: 20, fontWeight: '800', color: '#1a56db', textAlign: 'right' },
   jobSalaryUnit: { fontSize: 11, color: '#94a3b8', fontWeight: '600', textAlign: 'right' },
-  jobMeta:       { gap: 6, marginBottom: 12 },
-  jobMetaRow:    { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  jobMetaIcon:   { fontSize: 13, width: 18, textAlign: 'center' },
-  jobMetaText:   { fontSize: 12, color: '#64748b', fontWeight: '500', flex: 1 },
-  jobFooter:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 11 },
+  jobMeta: { gap: 6, marginBottom: 12 },
+  jobMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  jobMetaIcon: { fontSize: 13, width: 18, textAlign: 'center' },
+  jobMetaText: { fontSize: 12, color: '#64748b', fontWeight: '500', flex: 1 },
+  jobFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 11 },
   applicantsRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  applicantsIcon:{ fontSize: 14 },
-  applicantsText:{ fontSize: 12, color: '#1a56db', fontWeight: '700' },
-  applyBtn:      { backgroundColor: '#1a56db', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 10, minWidth: 110, alignItems: 'center', justifyContent: 'center' },
-  applyBtnDone:  { backgroundColor: '#16a34a' },
-  applyBtnText:  { fontSize: 13, fontWeight: '800', color: '#ffffff' },
-  viewMoreCard:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ffffff', borderRadius: 16, borderWidth: 2, borderColor: '#c7d7ff', borderStyle: 'dashed', padding: 14, marginTop: 2 },
-  viewMoreIcon:  { fontSize: 18 },
-  viewMoreText:  { fontSize: 13, fontWeight: '700', color: '#1a56db' },
-  emptyState:    { backgroundColor: '#ffffff', borderRadius: 18, padding: 36, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
-  emptyEmoji:    { fontSize: 52, marginBottom: 12 },
-  emptyTitle:    { fontSize: 16, fontWeight: '800', color: '#1e293b', marginBottom: 6 },
-  emptyDesc:     { fontSize: 13, color: '#94a3b8', textAlign: 'center', lineHeight: 20, marginBottom: 20 },
-  emptyBtn:      { backgroundColor: '#1a56db', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
-  emptyBtnText:  { fontSize: 14, fontWeight: '800', color: '#ffffff' },
-  fab:           { position: 'absolute', alignSelf: 'center', left: 0, right: 0, alignItems: 'center', borderRadius: 30, shadowColor: '#1a56db', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 14, elevation: 10 },
-  fabGradient:   { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, paddingVertical: 15, backgroundColor: '#1a56db', borderRadius: 30 },
-  fabText:       { fontSize: 15, fontWeight: '800', color: '#ffffff' },
+  applicantsIcon: { fontSize: 14 },
+  applicantsText: { fontSize: 12, color: '#1a56db', fontWeight: '700' },
+  applyBtn: { backgroundColor: '#1a56db', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 10, minWidth: 110, alignItems: 'center', justifyContent: 'center' },
+  applyBtnDone: { backgroundColor: '#16a34a' },
+  applyBtnText: { fontSize: 13, fontWeight: '800', color: '#ffffff' },
+  viewMoreCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ffffff', borderRadius: 16, borderWidth: 2, borderColor: '#c7d7ff', borderStyle: 'dashed', padding: 14, marginTop: 2 },
+  viewMoreIcon: { fontSize: 18 },
+  viewMoreText: { fontSize: 13, fontWeight: '700', color: '#1a56db' },
+  emptyState: { backgroundColor: '#ffffff', borderRadius: 18, padding: 36, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
+  emptyEmoji: { fontSize: 52, marginBottom: 12 },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: '#1e293b', marginBottom: 6 },
+  emptyDesc: { fontSize: 13, color: '#94a3b8', textAlign: 'center', lineHeight: 20, marginBottom: 20 },
+  emptyBtn: { backgroundColor: '#1a56db', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
+  emptyBtnText: { fontSize: 14, fontWeight: '800', color: '#ffffff' },
+  fab: { position: 'absolute', alignSelf: 'center', left: 0, right: 0, alignItems: 'center', borderRadius: 30, shadowColor: '#1a56db', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 14, elevation: 10 },
+  fabGradient: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, paddingVertical: 15, backgroundColor: '#1a56db', borderRadius: 30 },
+  fabText: { fontSize: 15, fontWeight: '800', color: '#ffffff' },
 
   // ✅ NEW: In-app apply confirm bottom sheet
   confirmOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
@@ -897,36 +906,36 @@ const s = StyleSheet.create({
   confirmApplyBtn: { flex: 2, backgroundColor: '#1a56db', borderRadius: 14, paddingVertical: 15, alignItems: 'center', shadowColor: '#1a56db', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 10, elevation: 6 },
   confirmApplyText: { fontSize: 15, fontWeight: '800', color: '#ffffff' },
 
-  modalOverlay:  { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalBox:      { backgroundColor: '#f0f4ff', borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: height * 0.88 },
-  modalHeader:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  modalBox: { backgroundColor: '#f0f4ff', borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: height * 0.88 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
   modalHeaderTitle: { fontSize: 18, fontWeight: '800', color: '#1e293b' },
   modalCloseBtn: { padding: 4 },
-  modalScroll:   { padding: 16 },
-  modalCard:     { backgroundColor: '#ffffff', borderRadius: 18, padding: 18, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 8, elevation: 2 },
+  modalScroll: { padding: 16 },
+  modalCard: { backgroundColor: '#ffffff', borderRadius: 18, padding: 18, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 8, elevation: 2 },
   modalTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
   modalJobTitle: { fontSize: 18, fontWeight: '800', color: '#1e293b', flex: 1, marginRight: 12, lineHeight: 24 },
-  modalSalary:   { fontSize: 22, fontWeight: '800', color: '#1a56db', textAlign: 'right' },
+  modalSalary: { fontSize: 22, fontWeight: '800', color: '#1a56db', textAlign: 'right' },
   modalSalaryUnit: { fontSize: 11, color: '#94a3b8', fontWeight: '600', textAlign: 'right' },
   modalBadgeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  modalDate:     { fontSize: 13, color: '#64748b', fontWeight: '600' },
-  modalInfoRow:  { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  modalDate: { fontSize: 13, color: '#64748b', fontWeight: '600' },
+  modalInfoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   modalInfoIcon: { fontSize: 16, width: 22, textAlign: 'center' },
   modalInfoText: { fontSize: 14, color: '#475569', fontWeight: '500', flex: 1 },
-  modalSection:  { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
+  modalSection: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
   modalSectionTitle: { fontSize: 14, fontWeight: '800', color: '#1e293b', marginBottom: 8 },
-  modalSectionBody:  { fontSize: 13, color: '#64748b', lineHeight: 20, fontWeight: '500' },
-  modalActions:  { flexDirection: 'row', padding: 16, gap: 10, borderTopWidth: 1, borderTopColor: '#e2e8f0' },
-  modalCloseAction:  { flex: 1, backgroundColor: '#e2e8f0', borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
+  modalSectionBody: { fontSize: 13, color: '#64748b', lineHeight: 20, fontWeight: '500' },
+  modalActions: { flexDirection: 'row', padding: 16, gap: 10, borderTopWidth: 1, borderTopColor: '#e2e8f0' },
+  modalCloseAction: { flex: 1, backgroundColor: '#e2e8f0', borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
   modalCloseActionText: { fontSize: 15, fontWeight: '700', color: '#64748b' },
-  modalApplyAction:  { flex: 2, backgroundColor: '#1a56db', borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
-  modalApplyText:    { fontSize: 15, fontWeight: '800', color: '#ffffff' },
+  modalApplyAction: { flex: 2, backgroundColor: '#1a56db', borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
+  modalApplyText: { fontSize: 15, fontWeight: '800', color: '#ffffff' },
   locationSearchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f1f5f9', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginHorizontal: 16, marginBottom: 8 },
   locationSearchInput: { flex: 1, fontSize: 15, color: '#1e293b' },
   cityItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: '#ffffff' },
   cityItemSelected: { backgroundColor: '#eff6ff' },
-  cityIcon:  { fontSize: 18, width: 24, textAlign: 'center' },
-  cityName:  { fontSize: 15, fontWeight: '600', color: '#1e293b' },
+  cityIcon: { fontSize: 18, width: 24, textAlign: 'center' },
+  cityName: { fontSize: 15, fontWeight: '600', color: '#1e293b' },
   cityNameSelected: { color: '#1a56db' },
   cityState: { fontSize: 12, color: '#94a3b8', marginTop: 2 },
   cityCheck: { fontSize: 16, color: '#1a56db', fontWeight: '800', marginLeft: 'auto' },

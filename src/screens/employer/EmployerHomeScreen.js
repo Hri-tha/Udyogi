@@ -2,6 +2,7 @@
 // FIXED: All Alert.alert() replaced with in-app toast notifications (Swiggy/Zomato style)
 // SAFE AREA FIX: floating button and scroll content respect bottom inset
 import React, { useState, useEffect, useCallback } from 'react';
+import AssistantBanner from '../../components/AssistantBanner';
 import {
   View,
   Text,
@@ -398,7 +399,7 @@ export default function EmployerHomeScreen({ navigation }) {
   };
 
   const handleJobCardPress = (job) => { setSelectedJob(job); setShowJobDetails(true); };
-  const handleViewAllJobs  = () => setShowAllJobs(!showAllJobs);
+  const handleViewAllJobs = () => setShowAllJobs(!showAllJobs);
 
   const quickActions = [
     {
@@ -426,10 +427,10 @@ export default function EmployerHomeScreen({ navigation }) {
   ];
 
   const statsData = [
-    { id: '1', title: tr.upcomingJobs,  value: futureJobs.length, subtitle: tr.futureDates, icon: 'event', color: colors.primary },
-    { id: '2', title: tr.totalHires,    value: pastJobs.reduce((sum, job) => sum + (job.applications?.filter(app => app.status === 'completed').length || 0), 0), subtitle: tr.completedWork, icon: 'work', color: colors.success },
-    { id: '3', title: tr.applications,  value: futureJobs.reduce((sum, job) => sum + (job.applications?.length || 0), 0), subtitle: tr.totalReceived, icon: 'description', color: colors.info },
-    { id: '4', title: tr.responseRate,  value: '92%', subtitle: '24h response', icon: 'trending-up', color: colors.warning },
+    { id: '1', title: tr.upcomingJobs, value: futureJobs.length, subtitle: tr.futureDates, icon: 'event', color: colors.primary },
+    { id: '2', title: tr.totalHires, value: pastJobs.reduce((sum, job) => sum + (job.applications?.filter(app => app.status === 'completed').length || 0), 0), subtitle: tr.completedWork, icon: 'work', color: colors.success },
+    { id: '3', title: tr.applications, value: futureJobs.reduce((sum, job) => sum + (job.applications?.length || 0), 0), subtitle: tr.totalReceived, icon: 'description', color: colors.info },
+    { id: '4', title: tr.responseRate, value: '92%', subtitle: '24h response', icon: 'trending-up', color: colors.warning },
   ];
 
   const jobsToShow = showAllJobs ? futureJobs : futureJobs.slice(0, 3);
@@ -449,7 +450,6 @@ export default function EmployerHomeScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
-
       {/* Fixed Header */}
       <View style={styles.fixedHeader}>
         <GradientView
@@ -478,6 +478,8 @@ export default function EmployerHomeScreen({ navigation }) {
               )}
             </TouchableOpacity>
           </View>
+
+          <AssistantBanner variant="glass" style={{ marginBottom: 14 }} onPress={() => navigation.navigate('UdyogiBot')} />
 
           {/* Subscription / Free Posts Card */}
           <View style={styles.subscriptionCard}>
