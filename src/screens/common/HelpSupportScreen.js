@@ -1,6 +1,5 @@
 // src/screens/common/HelpSupportScreen.js
 import React, { useState } from 'react';
-import AssistantBanner from '../../components/AssistantBanner';
 import {
   View,
   Text,
@@ -199,11 +198,22 @@ export default function HelpSupportScreen({ navigation }) {
           <Text style={s.heroSub}>{t.greetingSub}</Text>
         </View>
 
-        {/* ── AI assistant ── */}
-        <AssistantBanner variant="card" style={{ marginBottom: 18 }} onPress={() => navigation.navigate('UdyogiBot')} />
-
         {/* ── Contact cards ── */}
         <Text style={s.sectionLabel}>{t.contactUs}</Text>
+
+        {/* Udyogi Assistant (AI) */}
+        <TouchableOpacity style={[s.contactCard, { borderLeftColor: C.primary }]} onPress={() => navigation.navigate('UdyogiBot')} activeOpacity={0.85}>
+          <View style={[s.contactIcon, { backgroundColor: C.primary + '18' }]}>
+            <Text style={s.contactEmoji}>🤖</Text>
+          </View>
+          <View style={s.contactBody}>
+            <Text style={s.contactTitle}>Udyogi Assistant</Text>
+            <Text style={s.contactSub}>Instant answers in your language, 24/7</Text>
+          </View>
+          <View style={[s.contactArrow, { backgroundColor: C.primary }]}>
+            <Text style={s.contactArrowText}>→</Text>
+          </View>
+        </TouchableOpacity>
 
         {/* WhatsApp */}
         <TouchableOpacity style={[s.contactCard, { borderLeftColor: C.green }]} onPress={openWhatsApp} activeOpacity={0.85}>

@@ -4,7 +4,7 @@
 // FIX 2: BackHandler blocks Android back-press ONLY when this screen is focused
 //         AND the navigation stack has no screens behind it (i.e. truly at root).
 import React, { useState, useEffect, useCallback } from 'react';
-import AssistantBanner from '../../components/AssistantBanner';
+import AssistantButton from '../../components/AssistantButton';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet,
   ActivityIndicator, RefreshControl, StatusBar,
@@ -379,6 +379,8 @@ export default function WorkerHomeScreen({ navigation }) {
               <Text style={s.locationFilterPillChevron}>▾</Text>
             </TouchableOpacity>
           </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <AssistantButton style={{ marginRight: 14 }} onPress={() => navigation.navigate('UdyogiBot')} />
           <TouchableOpacity style={s.avatarWrap} onPress={() => navigation.navigate('WorkerProfile')}>
             <Image
               source={{ uri: userProfile?.photoURL || getDefaultAvatar(userProfile?.name) }}
@@ -390,6 +392,7 @@ export default function WorkerHomeScreen({ navigation }) {
               </View>
             )}
           </TouchableOpacity>
+          </View>
         </View>
 
         <View style={s.workerCard}>
@@ -410,7 +413,6 @@ export default function WorkerHomeScreen({ navigation }) {
             <Text style={s.workerCardBtnText}>{tr.view}</Text>
           </TouchableOpacity>
         </View>
-        <AssistantBanner variant="glass" style={{ marginTop: 12 }} onPress={() => navigation.navigate('UdyogiBot')} />
       </View>
 
       <ScrollView

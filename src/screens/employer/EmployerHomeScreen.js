@@ -2,7 +2,7 @@
 // FIXED: All Alert.alert() replaced with in-app toast notifications (Swiggy/Zomato style)
 // SAFE AREA FIX: floating button and scroll content respect bottom inset
 import React, { useState, useEffect, useCallback } from 'react';
-import AssistantBanner from '../../components/AssistantBanner';
+import AssistantButton from '../../components/AssistantButton';
 import {
   View,
   Text,
@@ -463,6 +463,8 @@ export default function EmployerHomeScreen({ navigation }) {
               <Text style={styles.greeting}>{getGreetingMessage()}</Text>
               <Text style={styles.subGreeting}>{tr.subtitle} 👋</Text>
             </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <AssistantButton style={{ marginRight: 14 }} onPress={() => navigation.navigate('UdyogiBot')} />
             <TouchableOpacity
               style={styles.profileButton}
               onPress={() => navigation.navigate('EmployerProfile')}
@@ -477,9 +479,8 @@ export default function EmployerHomeScreen({ navigation }) {
                 </View>
               )}
             </TouchableOpacity>
+            </View>
           </View>
-
-          <AssistantBanner variant="glass" style={{ marginBottom: 14 }} onPress={() => navigation.navigate('UdyogiBot')} />
 
           {/* Subscription / Free Posts Card */}
           <View style={styles.subscriptionCard}>
