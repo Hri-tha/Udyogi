@@ -3,9 +3,13 @@
     "name": "Udyogi",
     "slug": "udyogi",
     "scheme": "udyogi",
-    "icon": "./assets/Logo.png",
+    "icon": "./assets/icon.png",
     "android": {
-      "package": "com.udyogi.app"
+      "package": "com.udyogi.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F9F4E8"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.udyogi.app"
@@ -13,7 +17,18 @@
     "plugins": [
       "expo-localization",
       "@react-native-community/datetimepicker",
-      "expo-font"
-    ]
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#A6D0DE"
+        }
+      ]
+    ],
+    "version": "1.0.1",
+    "orientation": "portrait"
   }
 }

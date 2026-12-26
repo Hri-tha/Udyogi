@@ -27,6 +27,7 @@
     "expo-notifications": "~0.32.17",
     "expo-random": "^14.0.1",
     "expo-speech": "~14.0.8",
+    "expo-splash-screen": "~31.0.13",
     "firebase": "^10.14.1",
     "i18n-js": "^4.5.1",
     "react": "19.1.0",

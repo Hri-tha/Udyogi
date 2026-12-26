@@ -2,9 +2,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // OTP collection - publicly writable for OTP creation
+    // OTP collection - only Cloud Functions (Admin SDK) may access it
     match /otp/{email} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
     
     // Users collection

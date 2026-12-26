@@ -2,9 +2,11 @@
 // KEY FIX 1: SafeAreaProvider added so useSafeAreaInsets works in navigators
 // KEY FIX 2: ToastProvider added so toast notifications work throughout the app
 import React, { useState, useEffect } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { ActivityIndicator, View, StyleSheet, Image } from 'react-native';
+import { View, StyleSheet, Image } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import UdyogiBotScreen from './src/screens/common/UdyogiBotScreen';
 
@@ -59,18 +61,28 @@ import EmployerBottomTabNavigator from './src/navigation/EmployerBottomTabNaviga
 const Stack = createStackNavigator();
 
 // ─── Splash Screen ────────────────────────────────────────────────────────────
-function SplashScreen({ onFinish }) {
+// Keep the native splash up until our full-screen image is ready (no white flash)
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function FullSplash({ onFinish }) {
+  const [imageReady, setImageReady] = useState(false);
+
   useEffect(() => {
-    const timer = setTimeout(onFinish, 2000);
+    if (!imageReady) return;
+    SplashScreen.hideAsync().catch(() => {});
+    const timer = setTimeout(onFinish, 1500);
     return () => clearTimeout(timer);
-  }, [onFinish]);
+  }, [imageReady, onFinish]);
 
   return (
     <View style={styles.splashContainer}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="dark-content" />
       <Image
-        source={require('./assets/Sls.png')}
+        source={require('./assets/splash-full.png')}
         style={styles.splashImage}
-        resizeMode="contain"
+        resizeMode="cover"
+        fadeDuration={0}
+        onLoadEnd={() => setImageReady(true)}
       />
     </View>
   );
@@ -151,29 +163,9 @@ function AppWrapper() {
 // ─── Root App Component ───────────────────────────────────────────────────────
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
-  const [appInitialized, setAppInitialized] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setAppInitialized(true), 100);
-    return () => clearTimeout(timer);
-  }, []);
 
   if (showSplash) {
-    return (
-      <SafeAreaProvider>
-        <SplashScreen onFinish={() => setShowSplash(false)} />
-      </SafeAreaProvider>
-    );
-  }
-
-  if (!appInitialized) {
-    return (
-      <SafeAreaProvider>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
-        </View>
-      </SafeAreaProvider>
-    );
+    return <FullSplash onFinish={() => setShowSplash(false)} />;
   }
 
   return (
@@ -198,18 +190,10 @@ const styles = StyleSheet.create({
   },
   splashContainer: {
     flex: 1,
-    backgroundColor: '#fff',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#A6D0DE',
   },
   splashImage: {
-    width: '80%',
-    height: '80%',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#fff',
+    width: '100%',
+    height: '100%',
   },
 });

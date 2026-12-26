@@ -1,6 +1,6 @@
 // src/screens/LoadingScreen.js
 import React, { useEffect, useRef } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet, BackHandler } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, BackHandler, Image } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -85,8 +85,7 @@ export default function LoadingScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.logo}>💼</Text>
-      <Text style={styles.appName}>Udyogi</Text>
+      <Image source={require('../../assets/icon.png')} style={styles.logo} />
       <ActivityIndicator size="large" color="#007AFF" style={styles.spinner} />
       <Text style={styles.tagline}>Connecting Skills & Opportunities</Text>
     </View>
@@ -94,9 +93,8 @@ export default function LoadingScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container:  { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center' },
-  logo:       { fontSize: 72, marginBottom: 16 },
-  appName:    { fontSize: 36, fontWeight: '800', color: '#007AFF', marginBottom: 32, letterSpacing: 1 },
+  container:  { flex: 1, backgroundColor: '#F9F4E8', justifyContent: 'center', alignItems: 'center' },
+  logo:       { width: 220, height: 220, marginBottom: 24 },
   spinner:    { marginBottom: 24 },
   tagline:    { fontSize: 14, color: '#999', fontStyle: 'italic' },
 });
