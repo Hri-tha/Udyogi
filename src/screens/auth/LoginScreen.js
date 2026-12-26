@@ -248,14 +248,18 @@ export default function LoginScreen({ navigation, route }) {
 
           setTimeout(() => {
             if (isProfileSetupNeeded) {
-              navigation.replace('ProfileSetup', {
-                userType: profileData.userType,
-                email:    profileData.email,
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'ProfileSetup', params: {
+                  userType: profileData.userType,
+                  email:    profileData.email,
+                } }],
               });
             } else {
-              navigation.replace(
-                profileData.userType === 'worker' ? 'WorkerMain' : 'EmployerMain'
-              );
+              navigation.reset({
+                index: 0,
+                routes: [{ name: profileData.userType === 'worker' ? 'WorkerMain' : 'EmployerMain' }],
+              });
             }
           }, 800);
         } else {

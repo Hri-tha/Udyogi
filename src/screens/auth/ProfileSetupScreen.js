@@ -89,7 +89,7 @@ export default function ProfileSetupScreen({ navigation, route }) {
         if (result.success && result.profile?.name && result.profile?.profileComplete) {
           console.log('✅ Profile already complete, redirecting');
           setUserProfile(result.profile);
-          navigation.replace(userType === 'worker' ? 'WorkerMain' : 'EmployerMain');
+          navigation.reset({ index: 0, routes: [{ name: userType === 'worker' ? 'WorkerMain' : 'EmployerMain' }] });
           return;
         }
 

@@ -13,6 +13,7 @@ import {
   RefreshControl,
   StatusBar,
   Dimensions,
+  BackHandler,
   Modal,
   Image,
   Animated,
@@ -241,6 +242,17 @@ export default function EmployerHomeScreen({ navigation }) {
     }, [resolvedUid])
   );
 
+  // Back on Home closes the app instead of returning to the login screens
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        BackHandler.exitApp();
+        return true;
+      });
+      return () => sub.remove();
+    }, [])
+  );
+
   const loadPostingStats = async () => {
     try {
       if (!resolvedUid) return;
@@ -435,8 +447,8 @@ export default function EmployerHomeScreen({ navigation }) {
 
   const jobsToShow = showAllJobs ? futureJobs : futureJobs.slice(0, 3);
 
-  const fabBottom = insets.bottom + 60 + 16;
-  const scrollPaddingBottom = insets.bottom + 60 + 80;
+  const fabBottom = 16;
+  const scrollPaddingBottom = 90;
 
   if (loading && !refreshing) {
     return (

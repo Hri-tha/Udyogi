@@ -3,7 +3,7 @@
 // FIX 1: getDefaultAvatar() uses real user name instead of hardcoded "Worker"
 // FIX 2: BackHandler blocks Android back-press ONLY when this screen is focused
 //         AND the navigation stack has no screens behind it (i.e. truly at root).
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import AssistantButton from '../../components/AssistantButton';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet,
@@ -128,14 +128,22 @@ export default function WorkerHomeScreen({ navigation }) {
   // ✅ NEW: In-app apply confirm modal state (replaces Alert.alert)
   const [applyTarget, setApplyTarget] = useState(null);
 
+  // Browse Jobs: show every available job and scroll to the list
+  const scrollRef = useRef(null);
+  const jobsY = useRef(0);
+  const browseJobs = () => {
+    setShowAllJobs(true);
+    scrollRef.current?.scrollTo({ y: jobsY.current, animated: true });
+  };
+
   const tr = translations[lang] || translations.en;
 
   // ── BackHandler ────────────────────────────────────────────────────────────
   useFocusEffect(
     useCallback(() => {
       const onBackPress = () => {
-        if (!navigation.canGoBack()) return true;
-        return false;
+        BackHandler.exitApp();
+        return true;
       };
       const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
       return () => sub.remove();
@@ -286,11 +294,11 @@ export default function WorkerHomeScreen({ navigation }) {
   const quickActions = [
     {
       emoji: '🔍', title: tr.browseJobs, sub: tr.findWork, iconBg: '#eff6ff',
-      action: () => { try { navigation.navigate('BrowseJobs'); } catch { navigation.navigate('WorkerBrowseJobs'); } }
+      action: browseJobs
     },
     {
       emoji: '📄', title: tr.myApplications, sub: `${myApplications.length} ${tr.pending}`, iconBg: '#fff7ed',
-      action: () => navigation.navigate('WorkerApplications')
+      action: () => navigation.navigate('MyJobs')
     },
     {
       emoji: '👤', title: tr.myProfile, sub: tr.editInfo, iconBg: '#f0fdf4',
@@ -319,8 +327,8 @@ export default function WorkerHomeScreen({ navigation }) {
     c.toLowerCase().includes(locationSearch.toLowerCase())
   );
 
-  const fabBottom = insets.bottom + 60 + 16;
-  const scrollPaddingBottom = insets.bottom + 60 + 80;
+  const fabBottom = 16;
+  const scrollPaddingBottom = 90;
 
   if (!loading && resolvedUid && userProfile && !userProfile.profileComplete) {
     return (
@@ -416,6 +424,7 @@ export default function WorkerHomeScreen({ navigation }) {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         style={s.scroll}
         contentContainerStyle={[s.scrollContent, { paddingBottom: scrollPaddingBottom }]}
         showsVerticalScrollIndicator={false}
@@ -464,7 +473,7 @@ export default function WorkerHomeScreen({ navigation }) {
         </View>
 
         {/* Available Jobs */}
-        <View style={s.section}>
+        <View style={s.section} onLayout={e => { jobsY.current = e.nativeEvent.layout.y; }}>
           <View style={s.sectionHeader}>
             <View>
               <Text style={s.sectionTitle}>{tr.availableJobs}</Text>
@@ -510,9 +519,7 @@ export default function WorkerHomeScreen({ navigation }) {
                   <Text style={s.emptyBtnText}>🌍 {tr.allLocations}</Text>
                 </TouchableOpacity>
               ) : null}
-              <TouchableOpacity style={s.emptyBtn} onPress={() => {
-                try { navigation.navigate('BrowseJobs'); } catch { navigation.navigate('WorkerBrowseJobs'); }
-              }}>
+              <TouchableOpacity style={s.emptyBtn} onPress={browseJobs}>
                 <Text style={s.emptyBtnText}>🔍 {tr.browseJobs}</Text>
               </TouchableOpacity>
             </View>
@@ -588,7 +595,7 @@ export default function WorkerHomeScreen({ navigation }) {
       {/* FAB */}
       <TouchableOpacity
         style={[s.fab, { bottom: fabBottom }]}
-        onPress={() => { try { navigation.navigate('BrowseJobs'); } catch { navigation.navigate('WorkerBrowseJobs'); } }}
+        onPress={browseJobs}
         activeOpacity={0.85}
       >
         <View style={s.fabGradient}>
@@ -887,8 +894,8 @@ const s = StyleSheet.create({
   emptyDesc: { fontSize: 13, color: '#94a3b8', textAlign: 'center', lineHeight: 20, marginBottom: 20 },
   emptyBtn: { backgroundColor: '#1a56db', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
   emptyBtnText: { fontSize: 14, fontWeight: '800', color: '#ffffff' },
-  fab: { position: 'absolute', alignSelf: 'center', left: 0, right: 0, alignItems: 'center', borderRadius: 30, shadowColor: '#1a56db', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 14, elevation: 10 },
-  fabGradient: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, paddingVertical: 15, backgroundColor: '#1a56db', borderRadius: 30 },
+  fab: { position: 'absolute', alignSelf: 'center' },
+  fabGradient: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, paddingVertical: 15, backgroundColor: '#1a56db', borderRadius: 30, elevation: 6 },
   fabText: { fontSize: 15, fontWeight: '800', color: '#ffffff' },
 
   // ✅ NEW: In-app apply confirm bottom sheet
